@@ -1,0 +1,71 @@
+/* Full-page background */
+body {
+    margin: 0;
+    padding: 0;
+    font-family: Arial, sans-serif;
+    background: url('/static/images/bg.png') no-repeat center center fixed;
+    background-size: cover;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+}
+
+/* Centered login container */
+.login-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    height: 100%;
+}
+
+/* Login card */
+.login-card {
+    background: rgba(255, 255, 255, 0.9);
+    padding: 40px 30px;
+    border-radius: 15px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+    width: 350px;
+    text-align: center;
+}
+
+/* Heading */
+.login-card h2 {
+    margin-bottom: 25px;
+    color: #333;
+}
+
+/* Input fields */
+.login-card input {
+    width: 100%;
+    padding: 12px;
+    margin: 12px 0;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    font-size: 16px;
+}
+
+/* Submit button */
+.login-card button {
+    width: 100%;
+    padding: 12px;
+    margin-top: 15px;
+    background: #28a745; /* Green */
+    color: white;
+    font-size: 16px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+/* Hover effect */
+.login-card button:hover {
+    background: #218838; /* Darker green */
+}
+
+/* Placeholder color */
+.login-card input::placeholder {
+    color: #888;
+}

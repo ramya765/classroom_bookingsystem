@@ -1,18 +1,56 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
     <title>Faculty Login</title>
-    <link rel="stylesheet" href="/static/style.css">
+
+    <!-- Reusing the same login CSS -->
+    <link rel="stylesheet" href="/css/admin_login.css">
 </head>
 <body>
 
-<h2>Faculty Login</h2>
+<div class="login-container">
+    <div class="login-card">
+        <h2>Faculty Login</h2>
 
-<form method="post">
-    <input type="text" name="username" placeholder="Faculty Username" required>
-    <input type="password" name="password" placeholder="Password" required>
-    <button type="submit">Login</button>
-</form>
+        <!-- Error message -->
+        {% if error %}
+            <p style="color:red; margin-bottom:10px;">{{ error }}</p>
+        {% endif %}
+
+        <!-- Login Form -->
+        <form method="post">
+            <input
+                type="text"
+                name="username"
+                placeholder="Faculty Username"
+                required
+            >
+
+            <input
+                type="password"
+                name="password"
+                placeholder="Password"
+                required
+            >
+
+            <button type="submit">Login</button>
+        </form>
+
+        <!-- Register Link -->
+        <p style="margin-top:15px; font-size:14px;">
+            New Faculty?
+            <a href="/faculty-register" style="color:#28a745; text-decoration:none;">
+                Register here
+            </a>
+        </p>
+
+        <!-- Back to Home -->
+        <p style="margin-top:8px; font-size:14px;">
+            <a href="/" style="text-decoration:none;">← Back to Home</a>
+        </p>
+    </div>
+</div>
 
 </body>
 </html>
