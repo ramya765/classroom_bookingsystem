@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Faculty Users</title>
+
+<style>
+
+body{
+font-family:Arial;
+background:#f5f7fa;
+padding:20px;
+}
+
+h2{
+margin-bottom:15px;
+}
+
+table{
+width:100%;
+border-collapse:collapse;
+background:white;
+border-radius:10px;
+overflow:hidden;
+}
+
+th,td{
+padding:12px;
+border-bottom:1px solid #ddd;
+text-align:center;
+}
+
+th{
+background:#2f436f;
+color:white;
+}
+
+tr:hover{
+background:#f1f1f1;
+}
+
+.back{
+margin-top:15px;
+display:inline-block;
+text-decoration:none;
+color:#2f436f;
+font-weight:bold;
+}
+
+</style>
+</head>
+
+<body>
+
+<h2>👩‍🏫 Faculty Registration Details</h2>
+
+<table>
+<tr>
+<th>ID</th>
+<th>Name</th>
+<th>Email</th>
+<th>Department</th>
+
+<th>Username</th>
+</tr>
+
+{% for u in users %}
+<tr>
+<td>{{ u[0] }}</td>
+<td>{{ u[1] }}</td>
+<td>{{ u[2] }}</td>
+<td>{{ u[3] }}</td>
+
+<td>{{ u[4] }}</td>
+</tr>
+{% endfor %}
+
+</table>
+
+<a class="back" href="/admin-dashboard">⬅ Back to Dashboard</a>
+
+</body>
+</html>

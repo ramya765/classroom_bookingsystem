@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Book Classroom</title>
+<style>
+body { display:flex; justify-content:center; align-items:center; height:100vh; font-family:Arial; background:#f5f7fa; }
+form { background:white; padding:20px; border-radius:10px; box-shadow:0 0 10px rgba(0,0,0,0.2); }
+input, select { display:block; margin-bottom:15px; padding:10px; width:100%; border-radius:5px; border:1px solid #ccc; }
+button { padding:10px 15px; background:#4a90e2; color:white; border:none; border-radius:5px; cursor:pointer; }
+</style>
+</head>
+<body>
+<form method="POST">
+    <h2>Book Classroom</h2>
+    <select name="branch" required>
+        <option value="">Select Branch</option>
+        <option value="CSE">CSE</option>
+        <option value="ECE">ECE</option>
+        <option value="MECH">MECH</option>
+    </select>
+    <select name="section" required>
+        <option value="">Select Section</option>
+        <option value="A">A</option>
+        <option value="B">B</option>
+        <option value="C">C</option>
+    </select>
+    <button>Book</button>
+</form>
+</body>
+</html>

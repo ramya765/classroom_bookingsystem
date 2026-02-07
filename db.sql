@@ -1,4 +1,3 @@
-
 USE classroom_booking;
 
 -- Admin table (NO registration from UI)

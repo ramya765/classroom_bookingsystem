@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>View Profile</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial, sans-serif;
+}
+
+body{
+    min-height:100vh;
+    background: url("/static/images/bg.png") no-repeat center center fixed;
+    background-size: cover;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+}
+
+.profile-card{
+    background:white;
+    width:400px;
+    padding:25px;
+    border-radius:15px;
+    box-shadow:0 10px 25px rgba(0,0,0,0.2);
+    text-align:center;
+}
+
+.profile-card img{
+    width:90px;
+    border-radius:50%;
+    margin-bottom:15px;
+}
+
+.profile-card h2{
+    margin-bottom:20px;
+}
+
+.profile-details{
+    text-align:left;
+}
+
+.profile-details p{
+    margin:12px 0;
+    font-size:15px;
+}
+
+.profile-details span{
+    font-weight:bold;
+    color:#2f436f;
+}
+
+.actions{
+    margin-top:25px;
+    display:flex;
+    justify-content:space-between;
+}
+
+.actions a{
+    padding:10px 18px;
+    border-radius:8px;
+    text-decoration:none;
+    color:white;
+    background:#2f436f;
+    font-size:14px;
+}
+
+.actions a:hover{
+    background:#1e2c4d;
+}
+</style>
+</head>
+
+<body>
+
+<div class="profile-card">
+
+    <img src="{{ url_for('static', filename='images/user.png') }}" alt="Profile">
+
+    <h2>{{ user.name }}</h2>
+
+    <div class="profile-details">
+        <p><span>Email:</span> {{ user.email }}</p>
+        <p><span>Branch:</span> {{ user.department }}</p>
+    </div>
+
+    <div class="actions">
+        <a href="{{ url_for('edit_profile') }}">Edit Profile</a>
+        <a href="{{ url_for('faculty_dashboard') }}">Back</a>
+    </div>
+
+</div>
+
+</body>
+</html>

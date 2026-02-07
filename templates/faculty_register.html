@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <title>Faculty Registration</title>
-    <link rel="stylesheet" href="/css/admin_login.css">
+    <link rel="stylesheet" href="/css/faculty_register.css">
 </head>
 <body>
 
@@ -12,16 +12,27 @@
         <h2>Faculty Registration</h2>
 
         {% if error %}
-            <p style="color:red;">{{ error }}</p>
+            <p class="error">{{ error }}</p>
         {% endif %}
 
         <form method="post">
+
+            <input type="text" name="faculty_name" placeholder="Faculty Full Name" required>
+
+            <input type="text" name="branch" placeholder="Branch / Department" required>
+
             <input type="text" name="username" placeholder="Faculty Username" required>
+
+            <input type="email" name="email" placeholder="Email ID" required>
+
             <input type="password" name="password" placeholder="Password" required>
+
+            <input type="password" name="confirm_password" placeholder="Confirm Password" required>
+
             <button type="submit">Register</button>
         </form>
 
-        <p style="margin-top:15px;">
+        <p class="bottom-text">
             Already registered?
             <a href="/faculty">Login</a>
         </p>

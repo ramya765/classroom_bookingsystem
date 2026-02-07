@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Edit Profile</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial, sans-serif;
+}
+
+body{
+    min-height:100vh;
+    background: url("/static/images/bg.png") no-repeat center center fixed;
+    background-size: cover;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+}
+
+.edit-card{
+    background:white;
+    width:420px;
+    padding:30px;
+    border-radius:16px;
+    box-shadow:0 12px 30px rgba(0,0,0,0.25);
+}
+
+.edit-card h2{
+    text-align:center;
+    margin-bottom:25px;
+    color:#2f436f;
+}
+
+/* form fields */
+.form-group{
+    margin-bottom:15px;
+}
+
+.form-group label{
+    display:block;
+    font-weight:bold;
+    margin-bottom:6px;
+    font-size:14px;
+    color:#333;
+}
+
+.form-group input{
+    width:100%;
+    padding:10px;
+    border-radius:8px;
+    border:1px solid #ccc;
+    font-size:14px;
+}
+
+.form-group input:focus{
+    outline:none;
+    border-color:#2f436f;
+}
+
+/* buttons */
+.actions{
+    margin-top:25px;
+    display:flex;
+    justify-content:space-between;
+}
+
+.actions button,
+.actions a{
+    padding:10px 20px;
+    border-radius:8px;
+    border:none;
+    cursor:pointer;
+    text-decoration:none;
+    font-size:14px;
+    color:white;
+    background:#2f436f;
+}
+
+.actions a{
+    display:inline-block;
+    text-align:center;
+}
+
+.actions button:hover,
+.actions a:hover{
+    background:#1e2c4d;
+}
+</style>
+</head>
+
+<body>
+
+<div class="edit-card">
+
+    <h2>Edit Profile</h2>
+
+    <form method="POST" action="{{ url_for('edit_profile') }}">
+
+        <div class="form-group">
+            <label>Faculty Name</label>
+            <input type="text"
+                   name="faculty_name"
+                   value="{{ user.name }}"
+                   required>
+        </div>
+
+        <div class="form-group">
+            <label>Branch</label>
+            <input type="text"
+                   name="branch"
+                   value="{{ user.branch }}"
+                   required>
+        </div>
+
+        <div class="form-group">
+            <label>Email</label>
+            <input type="email"
+                   name="email"
+                   value="{{ user.email }}"
+                   required>
+        </div>
+
+        <div class="actions">
+            <button type="submit">Update Profile</button>
+            <a href="{{ url_for('profile') }}">Cancel</a>
+
+        </div>
+
+    </form>
+
+</div>
+
+</body>
+</html>

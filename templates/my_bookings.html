@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>My Bookings</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial, sans-serif;
+}
+
+body{
+    min-height:100vh;
+    background: url("/static/images/bg.png") no-repeat center center fixed;
+    background-size: cover;
+    display:flex;
+    justify-content:center;
+    align-items:flex-start;
+    padding:40px;
+}
+
+/* ---------- MAIN CARD ---------- */
+.container{
+    width:100%;
+    max-width:1000px;
+    background: rgba(255,255,255,0.92);
+    border-radius:15px;
+    padding:25px;
+    box-shadow:0 8px 25px rgba(0,0,0,0.2);
+}
+
+/* ---------- HEADER ---------- */
+.header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:20px;
+}
+
+.header h2{
+    color:#2f436f;
+}
+
+.back-btn{
+    text-decoration:none;
+    background:#2f436f;
+    color:white;
+    padding:8px 14px;
+    border-radius:6px;
+    font-size:14px;
+}
+
+.back-btn:hover{
+    background:#1e2c4d;
+}
+
+/* ---------- TABLE ---------- */
+table{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:10px;
+    overflow:hidden;
+    border-radius:10px;
+}
+
+th, td{
+    padding:12px;
+    border-bottom:1px solid #ddd;
+    text-align:center;
+}
+
+th{
+    background:#2f436f;
+    color:white;
+}
+
+tr:hover{
+    background:#f1f4fa;
+}
+
+/* ---------- BUTTON ---------- */
+button{
+    padding:6px 14px;
+    background:#dc3545;
+    color:white;
+    border:none;
+    border-radius:6px;
+    cursor:pointer;
+}
+
+button:hover{
+    background:#b02a37;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">
+        <h2>My Bookings</h2>
+        <a href="/faculty-dashboard" class="back-btn">⬅ Back</a>
+    </div>
+
+    <table>
+        <tr>
+            <th>Room</th>
+            <th>Block</th>
+            <th>Floor</th>
+            <th>Date</th>
+            <th>Start Time</th>
+            <th>End Time</th>
+            <th>Action</th>
+        </tr>
+
+        {% for b in bookings %}
+        <tr>
+            <td>{{ b[1] }}</td>
+            <td>{{ b[2] }}</td>
+            <td>{{ b[3] }}</td>
+            <td>{{ b[4] }}</td>
+            <td>{{ b[5] }}</td>
+            <td>{{ b[6] }}</td>
+            <td>
+                <form method="POST" action="/cancel-booking">
+                    <input type="hidden" name="booking_id" value="{{ b[0] }}">
+                    <button type="submit">Cancel</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+
+</div>
+
+</body>
+</html>
