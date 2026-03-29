@@ -81,6 +81,11 @@ tr:hover{
     background:#f1f4fa;
 }
 
+/* ---------- BOOKING ROW COLORS ---------- */
+.past { background:#d3d3d3; color:black; }
+.ongoing { background:#87cefa; color:white; }
+.upcoming { background:#ffa500; color:white; }
+
 /* ---------- BUTTON ---------- */
 button{
     padding:6px 14px;
@@ -94,6 +99,19 @@ button{
 button:hover{
     background:#b02a37;
 }
+
+/* ---------- STATUS LABELS ---------- */
+.status {
+    padding:5px 10px;
+    border-radius:6px;
+    color:white;
+    font-weight:bold;
+    font-size:13px;
+}
+
+.pending { background:#ffc107; color:black; }   /* yellow */
+.approved { background:#28a745; }  /* green */
+.rejected { background:#dc3545; }  /* red */
 </style>
 </head>
 
@@ -106,6 +124,8 @@ button:hover{
         <a href="/faculty-dashboard" class="back-btn">⬅ Back</a>
     </div>
 
+    <!-- Ongoing Bookings -->
+    <h3>Ongoing Bookings</h3>
     <table>
         <tr>
             <th>Room</th>
@@ -114,25 +134,107 @@ button:hover{
             <th>Date</th>
             <th>Start Time</th>
             <th>End Time</th>
+            <th>Status</th>
             <th>Action</th>
         </tr>
+        {% if ongoing_bookings %}
+            {% for b in ongoing_bookings %}
+            <tr class="ongoing">
+                <td>{{ b.room }}</td>
+                <td>{{ b.block }}</td>
+                <td>{{ b.floor }}</td>
+                <td>{{ b.date }}</td>
+                <td>{{ b.start_time }}</td>
+                <td>{{ b.end_time }}</td>
+                <td>
+                    <span class="status {{ b.status|lower }}">{{ b.status }}</span>
+                </td>
+                <td>
+                    {% if b.status == 'Pending' %}
+                    <form method="POST" action="/cancel-booking">
+                        <input type="hidden" name="booking_id" value="{{ b.id }}">
+                        <button type="submit">Cancel</button>
+                    </form>
+                    {% else %}-{% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        {% else %}
+            <tr><td colspan="8">No ongoing bookings found</td></tr>
+        {% endif %}
+    </table>
 
-        {% for b in bookings %}
+    <!-- Upcoming Bookings -->
+    <h3>Upcoming Bookings</h3>
+    <table>
         <tr>
-            <td>{{ b[1] }}</td>
-            <td>{{ b[2] }}</td>
-            <td>{{ b[3] }}</td>
-            <td>{{ b[4] }}</td>
-            <td>{{ b[5] }}</td>
-            <td>{{ b[6] }}</td>
-            <td>
-                <form method="POST" action="/cancel-booking">
-                    <input type="hidden" name="booking_id" value="{{ b[0] }}">
-                    <button type="submit">Cancel</button>
-                </form>
-            </td>
+            <th>Room</th>
+            <th>Block</th>
+            <th>Floor</th>
+            <th>Date</th>
+            <th>Start Time</th>
+            <th>End Time</th>
+            <th>Status</th>
+            <th>Action</th>
         </tr>
-        {% endfor %}
+        {% if upcoming_bookings %}
+            {% for b in upcoming_bookings %}
+            <tr class="upcoming">
+                <td>{{ b.room }}</td>
+                <td>{{ b.block }}</td>
+                <td>{{ b.floor }}</td>
+                <td>{{ b.date }}</td>
+                <td>{{ b.start_time }}</td>
+                <td>{{ b.end_time }}</td>
+                <td>
+                    <span class="status {{ b.status|lower }}">{{ b.status }}</span>
+                </td>
+                <td>
+                    {% if b.status == 'Pending' %}
+                    <form method="POST" action="/cancel-booking">
+                        <input type="hidden" name="booking_id" value="{{ b.id }}">
+                        <button type="submit">Cancel</button>
+                    </form>
+                    {% else %}-{% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        {% else %}
+            <tr><td colspan="8">No upcoming bookings found</td></tr>
+        {% endif %}
+    </table>
+
+    <!-- Past Bookings -->
+    <h3>Past Bookings</h3>
+    <table>
+        <tr>
+            <th>Room</th>
+            <th>Block</th>
+            <th>Floor</th>
+            <th>Date</th>
+            <th>Start Time</th>
+            <th>End Time</th>
+            <th>Status</th>
+            <th>Action</th>
+        </tr>
+        {% if past_bookings %}
+            {% for b in past_bookings %}
+            <tr class="past">
+                <td>{{ b.room }}</td>
+                <td>{{ b.block }}</td>
+                <td>{{ b.floor }}</td>
+                <td>{{ b.date }}</td>
+                <td>{{ b.start_time }}</td>
+                <td>{{ b.end_time }}</td>
+                <td>
+                    <span class="status {{ b.status|lower }}">{{ b.status }}</span>
+                </td>
+                <td>-</td>
+            </tr>
+            {% endfor %}
+        {% else %}
+            <tr><td colspan="8">No past bookings found</td></tr>
+        {% endif %}
     </table>
 
 </div>

@@ -54,6 +54,9 @@ justify-content:space-between;
 align-items:center;
 margin-bottom:20px;
 }
+.block-section{
+    display:none;
+}
 
 
 
@@ -144,6 +147,10 @@ width:350px;
     gap:8px;
     cursor:pointer;
 }
+.pending { 
+    background:#ffc107; /* yellow */
+    color:black; 
+}
 
 .profile-menu{
     position:absolute;
@@ -175,6 +182,10 @@ width:350px;
 
 .profile-menu .logout{
     color:#dc3545;
+}
+.pending { 
+    background:#ffc107; /* yellow */
+    color:black; 
 }
 
 .input-field{
@@ -220,68 +231,80 @@ border-radius:5px;
 
 <div class="filters">
 
-<input type="date" 
-       id="dateSelect" 
-       value="{{ selected_date }}" 
-       onchange="loadByDate()">
-<input type="time" id="startTime" value="{{ request.args.get('start','') }}">
-<input type="time" id="endTime" value="{{ request.args.get('end','') }}">
+    <!-- ✅ STEP 1: ONLY CAPACITY VISIBLE -->
+    <input type="number" 
+           id="capacityInput" 
+           placeholder="Enter Capacity"
+           value="{{ selected_capacity or '' }}">
 
+    <button onclick="applyCapacity()">Submit</button>
 
-<select id="blockSelect" onchange="loadFloors()">
-<option value="">Select Block</option>
-{% for block in blocks.keys() %}
-<option value="{{ block }}">Block {{ block }}</option>
-{% endfor %}
-</select>
+</div>
 
-<select id="floorSelect" onchange="loadRooms()">
-<option value="">Select Floor</option>
-</select>
+<!-- ✅ STEP 2: HIDDEN UNTIL CAPACITY ENTERED -->
+<div id="remainingFilters" style="display:none;">
 
-<select id="roomSelect" onchange="showRoom()">
-<option value="">Select Classroom</option>
-</select>
-<button onclick="checkAvailability()">Check Availability</button>
+    <div class="filters">
+
+        <input type="date" 
+               id="dateSelect" 
+               value="{{ selected_date }}">
+
+        <input type="time" id="startTime" value="{{ request.args.get('start','') }}">
+        <input type="time" id="endTime" value="{{ request.args.get('end','') }}">
+
+        <select id="blockSelect" onchange="loadFloors()">
+            <option value="">Select Block</option>
+            {% for block in blocks.keys() %}
+            <option value="{{ block }}">Block {{ block }}</option>
+            {% endfor %}
+        </select>
+
+        <select id="floorSelect" onchange="loadRooms()">
+            <option value="">Select Floor</option>
+        </select>
+
+        <select id="roomSelect" onchange="showRoom()">
+            <option value="">Select Classroom</option>
+        </select>
+
+        <button onclick="checkAvailability()">Check Availability</button>
+
+    </div>
 
 </div>
 
 
 {% for block, floors in blocks.items() %}
 <div class="block-section" id="block{{ block }}">
+  {% for floor, rooms in floors.items() %}
+    <div class="floor-header">Block {{ block }} - Floor {{ floor }}</div>
+    <div class="cards">
+      {% for room in rooms %}
+      <div class="card
+     {% if room.status == 'Available' %}available
+     {% elif room.status == 'Pending' %}pending
+     {% else %}booked
+     {% endif %}" id="room-{{ room.id }}">
 
-{% for floor, rooms in floors.items() %}
+  <h4>{{ room.room_number }}</h4>
 
-<div class="floor-header">Floor {{ floor }}</div>
+  {% if room.status == 'Available' %}
+    <button onclick="openModal('{{ room.id }}','{{ room.room_number }}')">Book Now</button>
 
-<div class="cards">
+  {% elif room.status == 'Pending' %}
+    <p>Pending Approval</p>
+    <button onclick="openModal('{{ room.id }}','{{ room.room_number }}')">Book Now</button>
 
-{% for room in rooms %}
-
-<div class="card {{ 'available' if room.status=='Available' else 'booked' }}" 
-     id="room-{{ room.id }}">
-
-<h4>{{ room.room_number }}</h4>
-<p>{{ room.status }}</p>
-
-{% if room.status == 'Available' %}
-<button onclick="openModal('{{ room.id }}','{{ room.room_number }}')">
-Book Now
-</button>
-{% else %}
-<p>{{ room.booked_by_name }}</p>
-<p>{{ room.branch }} {{ room.year }} {{ room.section }}</p>
-<p>{{ room.booking_date }}</p>
-{% endif %}
-
+  {% else %}
+    <p>{{ room.booked_by_name }}</p>
+    <p>{{ room.branch }} {{ room.year }} {{ room.section }}</p>
+    <p>{{ room.booking_date }}</p>
+  {% endif %}
 </div>
-
-{% endfor %}
-
-</div>
-
-{% endfor %}
-
+      {% endfor %}
+    </div>
+  {% endfor %}
 </div>
 {% endfor %}
 
@@ -311,6 +334,13 @@ Book Now
 
 <label>End Time</label>
 <input class="input-field" type="time" name="end_time" required>
+<label for="purpose">Purpose:</label>
+<select id="purpose" name="purpose" required>
+    <option value="">Select purpose</option>
+    <option value="Exam">Exam</option>
+    <option value="Teaching">Teaching</option>
+    <option value="Bootcamp">Bootcamp</option>
+</select>
 
 <button type="submit">Confirm Booking</button>
 <button type="button" onclick="closeModal()">Close</button>
@@ -449,6 +479,7 @@ function loadByDate(){
 }
 function checkAvailability(){
 
+    let capacity = document.getElementById("capacityInput").value;
     let date  = document.getElementById("dateSelect").value;
     let start = document.getElementById("startTime").value;
     let end   = document.getElementById("endTime").value;
@@ -457,12 +488,17 @@ function checkAvailability(){
     let floor = document.getElementById("floorSelect").value;
     let room  = document.getElementById("roomSelect").value;
 
+    if(!capacity){
+        alert("Please enter capacity");
+        return;
+    }
+
     if(!date || !start || !end){
         alert("Select date & time properly");
         return;
     }
 
-    let url = `/faculty-dashboard?date=${date}&start=${start}&end=${end}`;
+    let url = `/faculty-dashboard?capacity=${capacity}&date=${date}&start=${start}&end=${end}`;
 
     if(block) url += `&block=${block}`;
     if(floor) url += `&floor=${floor}`;
@@ -470,10 +506,34 @@ function checkAvailability(){
 
     window.location.href = url;
 }
+function applyCapacity(){
+
+    let capacity = document.getElementById("capacityInput").value;
+
+    if(!capacity){
+        alert("Enter capacity first");
+        return;
+    }
+
+    // ✅ CALL BACKEND WITH CAPACITY
+    window.location.href = `/faculty-dashboard?capacity=${capacity}`;
+}
 window.onload = function(){
 
     const params = new URLSearchParams(window.location.search);
+    const capacity = params.get("capacity");
 
+    // ✅ SHOW REMAINING FILTERS ONLY AFTER CAPACITY
+    if(capacity){
+        document.getElementById("remainingFilters").style.display = "block";
+
+        // ALSO SHOW BLOCKS DATA
+        document.querySelectorAll(".block-section").forEach(b => b.style.display="block");
+        document.querySelectorAll(".floor-header").forEach(f => f.style.display="block");
+        document.querySelectorAll(".cards").forEach(c => c.style.display="grid");
+    }
+
+    // EXISTING LOGIC (keep it)
     const block = params.get("block");
     const floor = params.get("floor");
     const room  = params.get("room");
@@ -493,7 +553,6 @@ window.onload = function(){
         showRoom();
     }
 };
-
 
 
 

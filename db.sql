@@ -1,5 +1,3 @@
-USE classroom_booking;
-
 -- Admin table (NO registration from UI)
 CREATE TABLE admin (
     id INT AUTO_INCREMENT PRIMARY KEY,

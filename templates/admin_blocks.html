@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Admin Blocks</title>
+<style>
+body {
+    font-family: 'Segoe UI', sans-serif;
+    margin:0; padding:0; background:#f4f6f8;
+}
+
+/* Sidebar */
+.sidebar {
+    position: fixed; left:0; top:0; width:220px; height:100%; background:#2c3e50; padding-top:20px;
+    display:flex; flex-direction:column;
+}
+.sidebar h2 { color:#ecf0f1; text-align:center; margin-bottom:20px; }
+.sidebar a { color:#bdc3c7; padding:12px 20px; text-decoration:none; display:block; border-left:4px solid transparent; transition:0.3s; }
+.sidebar a.active { background:#1abc9c; color:#fff; border-left:4px solid #16a085; }
+.sidebar a:hover { background:#34495e; color:#fff; border-left:4px solid #1abc9c; }
+
+/* Main */
+.main { margin-left:240px; padding:30px; }
+.main h2 { margin-bottom:20px; color:#2c3e50; }
+
+/* Card container */
+.container { display:flex; flex-wrap:wrap; gap:20px; }
+
+/* Card */
+.card {
+    background:#1abc9c; color:white; padding:25px 20px; border-radius:12px; min-width:180px; text-align:center;
+    box-shadow:0 4px 15px rgba(0,0,0,0.1); position:relative; transition:0.2s;
+}
+.card:hover { transform:translateY(-5px); box-shadow:0 8px 25px rgba(0,0,0,0.2); }
+.card h3 { margin:0; font-size:22px; font-weight:600; }
+.card p { margin:8px 0 0; font-size:15px; font-weight:500; }
+
+/* Add card */
+.add-card { background:#3498db; }
+.add-card input { width:90%; padding:8px; margin:12px 0; border-radius:6px; border:none; outline:none; font-size:14px; }
+.add-card button { padding:8px 15px; border:none; border-radius:6px; background:#fff; color:#3498db; font-weight:bold; cursor:pointer; transition:0.2s; }
+.add-card button:hover { background:#ecf0f1; }
+
+/* Badge */
+.badge { position:absolute; top:12px; right:12px; background:#e74c3c; color:white; font-size:12px; font-weight:bold; padding:5px 10px; border-radius:50px; }
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+<h2>Classroom Booking</h2>
+<a href="/admin-dashboard">Dashboard</a>
+<a class="active" href="/admin-blocks">Blocks</a>
+<a href="/admin-bookings">Bookings</a>
+<a href="#">Classrooms</a>
+<a href="/add-classroom-ai">Add Classroom (AI)</a>
+<a href="/admin-users">Users</a>
+<a href="/logout">Logout</a>
+</div>
+
+<div class="main">
+<h2>Admin Blocks</h2>
+<div class="container">
+
+{% for b in blocks %}
+<div class="card">
+  <h3>{{ b }}</h3>
+  <p>{{ room_counts.get(b, 0) }} rooms</p>
+  <span class="badge">{{ room_counts.get(b, 0) }}</span>
+</div>
+{% else %}
+<p>No blocks added yet</p>
+{% endfor %}
+
+<div class="card add-card">
+  <h3>Add New Block</h3>
+  <form method="POST">
+    <input type="text" name="block_name" placeholder="Block Name" required>
+    <br>
+    <button type="submit">Add Block</button>
+  </form>
+</div>
+
+</div>
+</div>
+</body>
+</html>

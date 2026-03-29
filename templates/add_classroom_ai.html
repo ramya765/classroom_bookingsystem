@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Upload & Detect Capacity</title>
+
+<style>
+
+/* ===== BODY ===== */
+body{
+    font-family: Arial, sans-serif;
+    background: linear-gradient(to right, #2f436f, #4e6fa3);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* ===== FORM CONTAINER ===== */
+form{
+    width: 350px;
+    padding: 25px;
+    background: rgba(255,255,255,0.95);
+    border-radius: 12px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+/* ===== INPUT FIELDS ===== */
+form input{
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+    font-size: 14px;
+    transition: 0.3s;
+}
+
+form input:focus{
+    border-color: #2f436f;
+    outline: none;
+    box-shadow: 0 0 5px rgba(47,67,111,0.4);
+}
+
+/* ===== FILE INPUT ===== */
+form input[type="file"]{
+    border: none;
+    background: #f5f5f5;
+    padding: 8px;
+}
+
+/* ===== BUTTON ===== */
+form button{
+    padding: 10px;
+    border: none;
+    border-radius: 8px;
+    background: #2f436f;
+    color: white;
+    font-size: 15px;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+form button:hover{
+    background: #1e2c4d;
+}
+
+/* ===== BACK BUTTON ===== */
+.back-btn{
+    text-decoration: none;
+    color: #2f436f;
+    font-weight: bold;
+    margin-bottom: 10px;
+    display: inline-block;
+}
+
+.back-btn:hover{
+    text-decoration: underline;
+}
+
+/* ===== RESULT BOX ===== */
+.detect-box{
+    width: 350px;
+    margin: 20px auto;
+    padding: 15px;
+    background: #d4edda;
+    border-radius: 10px;
+    color: #155724;
+    text-align: center;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+}
+
+</style>
+</head>
+
+<body>
+
+<div>
+
+<form method="POST" enctype="multipart/form-data">
+
+    <a href="/admin-dashboard" class="back-btn">⬅ Back</a>
+
+    <input type="text" name="block" placeholder="Block" required>
+    <input type="number" name="floor" placeholder="Floor" required>
+    <input type="text" name="room_number" placeholder="Room Number" required>
+
+    <input type="file" name="image" required>
+
+    <button type="submit">Upload & Detect</button>
+
+</form>
+
+{% if capacity %}
+<div class="detect-box">
+    <h3>✅ Detected Capacity: {{ capacity }}</h3>
+</div>
+{% endif %}
+
+</div>
+
+</body>
+</html>

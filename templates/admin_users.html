@@ -5,48 +5,63 @@
 <title>Faculty Users</title>
 
 <style>
-
-body{
-font-family:Arial;
-background:#f5f7fa;
-padding:20px;
+body {
+    font-family: Arial, sans-serif;
+    background: #f5f7fa;
+    padding: 20px;
 }
 
-h2{
-margin-bottom:15px;
+h2 {
+    margin-bottom: 15px;
+    color: #2f436f;
+    text-align: center;
 }
 
-table{
-width:100%;
-border-collapse:collapse;
-background:white;
-border-radius:10px;
-overflow:hidden;
+table {
+    width: 100%;
+    border-collapse: collapse;
+    background: white;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
 }
 
-th,td{
-padding:12px;
-border-bottom:1px solid #ddd;
-text-align:center;
+th, td {
+    padding: 12px;
+    border-bottom: 1px solid #ddd;
+    text-align: center;
 }
 
-th{
-background:#2f436f;
-color:white;
+th {
+    background: #2f436f;
+    color: white;
+    text-transform: uppercase;
 }
 
-tr:hover{
-background:#f1f1f1;
+tr:nth-child(even) {
+    background: #f9f9f9;
 }
 
-.back{
-margin-top:15px;
-display:inline-block;
-text-decoration:none;
-color:#2f436f;
-font-weight:bold;
+tr:hover {
+    background: #eef3ff;
 }
 
+/* Back link */
+.back {
+    margin-top: 20px;
+    display: inline-block;
+    text-decoration: none;
+    color: #2f436f;
+    font-weight: bold;
+    padding: 8px 14px;
+    border-radius: 6px;
+    transition: 0.3s;
+}
+
+.back:hover {
+    background: #2f436f;
+    color: white;
+}
 </style>
 </head>
 
@@ -56,11 +71,9 @@ font-weight:bold;
 
 <table>
 <tr>
-<th>ID</th>
 <th>Name</th>
 <th>Email</th>
 <th>Department</th>
-
 <th>Username</th>
 </tr>
 
@@ -70,8 +83,6 @@ font-weight:bold;
 <td>{{ u[1] }}</td>
 <td>{{ u[2] }}</td>
 <td>{{ u[3] }}</td>
-
-<td>{{ u[4] }}</td>
 </tr>
 {% endfor %}
 

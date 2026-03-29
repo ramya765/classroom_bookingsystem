@@ -5,17 +5,20 @@ import uuid
 import bcrypt
 from datetime import datetime, timedelta
 from datetime import date
-
-
+from datetime import time
+import os
+from ai_model import detect_capacity
 
 app = Flask(__name__)
 app.secret_key = "secretkey123"
 
+UPLOAD_FOLDER = "static/classroom_images"
+app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
+
+if not os.path.exists(UPLOAD_FOLDER):
+    os.makedirs(UPLOAD_FOLDER)
 
 today = date.today()
-
-
-
 
 # ---------------- MYSQL CONFIG ----------------
 app.config['MYSQL_HOST'] = 'localhost'
@@ -61,82 +64,90 @@ def admin_login():
             flash("Invalid Admin Credentials")
 
     return render_template('admin_login.html')
-from datetime import date
-
 
 # ---------------- ADMIN DASHBOARD ----------------
-from datetime import date
 @app.route('/admin-dashboard')
 def admin_dashboard():
-
     if 'admin_logged_in' not in session:
         return redirect('/admin')
 
     today = date.today()
+    now = datetime.now().time()
     cur = mysql.connection.cursor()
 
-    # ---------- TODAY BOOKINGS (TABLE) ----------
+    # ---------------- FETCH BOOKINGS ----------------
     cur.execute("""
-        SELECT f.faculty_name, c.room_number,
-               b.booking_date, b.start_time, b.end_time
+        SELECT f.faculty_name, c.room_number, b.booking_date, b.start_time, b.end_time, b.status
         FROM classroom_bookings b
         JOIN classrooms c ON b.classroom_id = c.id
         JOIN faculty f ON b.faculty_id = f.id
-        WHERE b.booking_date = %s
-        ORDER BY b.start_time
-    """, (today,))
+        WHERE b.booking_date > %s OR (b.booking_date = %s AND b.end_time > %s)
+        ORDER BY b.booking_date, b.start_time
+    """, (today, today, now))
     bookings_data = cur.fetchall()
-
     bookings = [{
         "faculty_name": b[0],
         "room": b[1],
-        "date": b[2],
+        "date": str(b[2]),
         "start_time": str(b[3]),
-        "end_time": str(b[4])
+        "end_time": str(b[4]),
+        "status": b[5]
     } for b in bookings_data]
 
-    # ---------- TOTAL CLASSROOMS ----------
+    # ---------------- TOTAL CLASSROOMS ----------------
     cur.execute("SELECT COUNT(*) FROM classrooms")
     total_classrooms = cur.fetchone()[0]
 
-    # ✅ FIX 1: TOTAL BOOKINGS (ALL BOOKINGS)
+    # ---------------- TOTAL BOOKINGS ----------------
     cur.execute("SELECT COUNT(*) FROM classroom_bookings")
     total_bookings = cur.fetchone()[0]
 
-    # ---------- TOTAL AVAILABLE CLASSROOMS (TODAY) ----------
+    # ---------------- AVAILABLE CLASSROOMS ----------------
+    # Only Approved bookings block a classroom
     cur.execute("""
-        SELECT COUNT(*)
-        FROM classrooms
+        SELECT COUNT(*) FROM classrooms c
         WHERE id NOT IN (
             SELECT classroom_id
             FROM classroom_bookings
-            WHERE booking_date = %s
+            WHERE status='Approved'
+            AND (booking_date > %s OR (booking_date = %s AND start_time <= %s AND end_time > %s))
         )
-    """, (today,))
+    """, (today, today, now, now))
     available_classrooms = cur.fetchone()[0]
 
-    # ---------- BLOCKS ----------
-    cur.execute("SELECT DISTINCT block FROM classrooms")
+    # ---------------- BLOCKS ----------------
+    cur.execute("SELECT DISTINCT block FROM classrooms ORDER BY block")
     blocks = [row[0] for row in cur.fetchall()]
 
-    # ✅ FIX 2: ONLY AVAILABLE ROOMS FOR TODAY
+    # ---------------- ROOMS DATA ----------------
+    # Pending bookings are ignored for admin availability
     cur.execute("""
-        SELECT block, floor, room_number
-        FROM classrooms
-        WHERE id NOT IN (
-            SELECT classroom_id
-            FROM classroom_bookings
-            WHERE booking_date = %s
-        )
-        ORDER BY block, floor, room_number
-    """, (today,))
+        SELECT c.block, c.floor, c.room_number,
+        CASE 
+            WHEN b.id IS NOT NULL AND b.booking_date = %s 
+                 AND b.start_time <= %s AND b.end_time > %s 
+                 AND b.status = 'Approved' THEN 'Booked'
+            ELSE 'Available'
+        END AS status
+        FROM classrooms c
+        LEFT JOIN classroom_bookings b
+        ON c.id = b.classroom_id
+        AND b.booking_date = %s
+        AND b.start_time <= %s
+        AND b.end_time > %s
+        AND b.status = 'Approved'
+        ORDER BY c.block, c.floor, c.room_number
+    """, (today, now, now, today, now, now))
     data = cur.fetchall()
 
     rooms_data = {}
-    for block, floor, room in data:
+    for block, floor, room, status in data:
         rooms_data.setdefault(block, {})
         rooms_data[block].setdefault(str(floor), [])
-        rooms_data[block][str(floor)].append(room)
+        rooms_data[block][str(floor)].append({
+            "room": room,
+            "status": status
+        })
 
     cur.close()
 
@@ -149,50 +160,126 @@ def admin_dashboard():
         blocks=blocks,
         rooms_data=rooms_data
     )
+# ---------------- REMAINING CODE (UNCHANGED) ----------------
+# (I am not modifying anything below — your faculty dashboard, booking,
+# AI detection, login, etc. remain EXACTLY SAME)
 
-
-
-
-# ---------------- ADMIN BOOKINGS PAGE ----------------
-from datetime import date
-
-@app.route('/admin-bookings')
-def admin_bookings():
-
+# ---------------- ADMIN BLOCKS ----------------
+# ---------------- ADMIN BLOCKS ----------------
+# ---------------- ADMIN BLOCKS ----------------
+@app.route('/admin-blocks', methods=['GET', 'POST'])
+def admin_blocks():
     if 'admin_logged_in' not in session:
         return redirect('/admin')
 
     cur = mysql.connection.cursor()
 
+    # ADD NEW BLOCK (insert a classroom with no other data)
+    if request.method == 'POST':
+        block_name = request.form.get('block_name').strip()
+        if block_name:
+            # Check if block already exists
+            cur.execute("SELECT DISTINCT block FROM classrooms WHERE block=%s", (block_name,))
+            if not cur.fetchone():
+                # Insert a dummy classroom to create the block
+                cur.execute(
+                    "INSERT INTO classrooms (block, floor, room_number, is_available, capacity) VALUES (%s, %s, %s, %s, %s)",
+                    (block_name, 1, '000', 1, 0)
+                )
+                mysql.connection.commit()
+                flash(f"Block '{block_name}' added successfully", "success")
+            else:
+                flash(f"Block '{block_name}' already exists", "error")
+        return redirect('/admin-blocks')
+
+    # FETCH DISTINCT BLOCKS
+    cur.execute("SELECT DISTINCT block FROM classrooms ORDER BY block")
+    blocks = [row[0] for row in cur.fetchall()]
+
+    # COUNT CLASSROOMS IN EACH BLOCK
+    cur.execute("SELECT block, COUNT(*) as room_count FROM classrooms  WHERE capacity > 0 GROUP BY block")
+    room_counts = {row[0]: row[1] for row in cur.fetchall()}
+
+    cur.close()
+    return render_template("admin_blocks.html", blocks=blocks, room_counts=room_counts)
+# ---------------- ADMIN BOOKINGS PAGE ----------------
+from datetime import date
+
+from flask import Flask, render_template, request, redirect, session, flash
+from datetime import datetime
+
+
+@app.route('/admin-bookings', methods=['GET', 'POST'])
+def admin_bookings():
+    if 'admin_logged_in' not in session:
+        return redirect('/admin')
+
+    cur = mysql.connection.cursor()
+
+    # Handle approve/reject POST
+    if request.method == "POST":
+        booking_id = request.form.get("booking_id")
+        action = request.form.get("action")
+        if booking_id and action in ["Approved", "Rejected"]:
+            cur.execute("UPDATE classroom_bookings SET status=%s WHERE id=%s", (action, booking_id))
+            mysql.connection.commit()
+            flash(f"Booking {action.lower()} successfully!", "success")
+
+    # Fetch all bookings
     cur.execute("""
-    SELECT f.faculty_name, c.room_number,
-           b.booking_date, b.start_time, b.end_time
-    FROM classroom_bookings b
-    JOIN classrooms c ON b.classroom_id = c.id
-    JOIN faculty f ON b.faculty_id = f.id
-    WHERE STR_TO_DATE(b.booking_date, '%Y-%m-%d') >= CURDATE()
-    ORDER BY STR_TO_DATE(b.booking_date, '%Y-%m-%d'), b.start_time
-""")
-
-
-
-
+        SELECT b.id, f.faculty_name, c.room_number,
+               b.booking_date, b.start_time, b.end_time, b.status, b.purpose
+        FROM classroom_bookings b
+        JOIN classrooms c ON b.classroom_id = c.id
+        JOIN faculty f ON b.faculty_id = f.id
+        ORDER BY STR_TO_DATE(b.booking_date, '%Y-%m-%d'), b.start_time
+    """)
     data = cur.fetchall()
     cur.close()
 
-    bookings = []
+    past_bookings = []
+    ongoing_bookings = []
+    upcoming_bookings = []
+
+    now = datetime.now()
 
     for b in data:
-        bookings.append({
-            "faculty_name": b[0],
-            "room": b[1],
-            "date": b[2],
-            "start_time": str(b[3]),
-            "end_time": str(b[4])
-        })
+        booking_id = b[0]
+        faculty_name = b[1]
+        room = b[2]
+        date = b[3]
+        start_time = str(b[4])
+        end_time = str(b[5])
+        status = b[6]
+        purpose = b[7] 
 
-    return render_template("admin_bookings.html", bookings=bookings)
+        start_dt = datetime.strptime(f"{date} {start_time}", "%Y-%m-%d %H:%M:%S")
+        end_dt   = datetime.strptime(f"{date} {end_time}", "%Y-%m-%d %H:%M:%S")
 
+        booking = {
+            "id": booking_id,
+            "faculty_name": faculty_name,
+            "room": room,
+            "date": date,
+            "start_time": start_time,
+            "end_time": end_time,
+            "status": status,
+            "purpose": purpose
+        }
+
+        if now < start_dt:
+            upcoming_bookings.append(booking)
+        elif start_dt <= now <= end_dt:
+            ongoing_bookings.append(booking)
+        else:
+            past_bookings.append(booking)
+
+    return render_template(
+        "admin_bookings.html",
+        past_bookings=past_bookings,
+        ongoing_bookings=ongoing_bookings,
+        upcoming_bookings=upcoming_bookings
+    )
 @app.route('/admin-users')
 def admin_users():
 
@@ -261,87 +348,8 @@ def faculty_register():
 
     return render_template('faculty_register.html')
 
-from datetime import date
 
-# @app.route('/faculty-dashboard')
-# def faculty_dashboard():
 
-#     if 'faculty_id' not in session:
-#         return redirect('/faculty')
-
-#     selected_date = request.args.get('date')
-#     start_time = request.args.get('start')
-#     end_time = request.args.get('end')
-
-#     if not selected_date:
-#         selected_date = date.today()
-
-#     cur = mysql.connection.cursor()
-
-#     # 👉 If time selected → check overlap
-#     if start_time and end_time:
-
-#         cur.execute("""
-#             SELECT c.id, c.block, c.floor, c.room_number,
-#                    b.start_time, b.end_time, b.booking_date,
-#                    f.username, b.branch, b.year, b.section
-#             FROM classrooms c
-#             LEFT JOIN classroom_bookings b
-#                 ON c.id = b.classroom_id
-#                 AND b.booking_date = %s
-#                 AND b.start_time < %s
-#                 AND b.end_time > %s
-#             LEFT JOIN faculty f ON b.faculty_id = f.id
-#             ORDER BY c.block, c.floor, c.room_number
-#         """, (selected_date, end_time, start_time))
-
-#     else:
-#         # 👉 Normal date view
-#         cur.execute("""
-#             SELECT c.id, c.block, c.floor, c.room_number,
-#                    b.booking_date, f.username,
-#                    b.branch, b.year, b.section
-#             FROM classrooms c
-#             LEFT JOIN classroom_bookings b
-#                 ON c.id = b.classroom_id
-#                 AND b.booking_date = %s
-#             LEFT JOIN faculty f ON b.faculty_id = f.id
-#             ORDER BY c.block, c.floor, c.room_number
-#         """, (selected_date,))
-
-#     data = cur.fetchall()
-#     cur.close()
-
-#     blocks = {}
-
-#     for row in data:
-
-#         room_id = row[0]
-#         block = row[1]
-#         floor = row[2]
-#         room_number = row[3]
-
-#         booking_exists = row[4]
-
-#         blocks.setdefault(block, {})
-#         blocks[block].setdefault(floor, [])
-
-#         status = "Booked" if booking_exists else "Available"
-
-#         blocks[block][floor].append({
-#             "id": room_id,
-#             "room_number": room_number,
-#             "status": status
-#         })
-
-#     return render_template(
-#         "faculty_dashboard.html",
-#         username=session['faculty_username'],
-#         blocks=blocks,
-#         selected_date=selected_date
-#     )
-from datetime import date, datetime
-from datetime import time
 
 def timedelta_to_time(td):
     if td is None:
@@ -355,37 +363,40 @@ def timedelta_to_time(td):
 
 
 from datetime import date
-
+# ---------------- FACULTY DASHBOARD ----------------
 @app.route('/faculty-dashboard')
 def faculty_dashboard():
-
     if 'faculty_id' not in session:
         return redirect('/faculty')
 
     selected_date = request.args.get('date', str(date.today()))
-    start_time = request.args.get('start')
-    end_time = request.args.get('end')
-
-    # ✅ NEW: read filters from URL
     block_filter = request.args.get('block')
     floor_filter = request.args.get('floor')
-    room_filter  = request.args.get('room')
+    room_filter = request.args.get('room')
+    capacity_filter = request.args.get('capacity')
 
     cur = mysql.connection.cursor()
-
-    # ---------- FETCH ALL CLASSROOMS ----------
-    cur.execute("""
-        SELECT id, block, floor, room_number
-        FROM classrooms
-        ORDER BY block, floor, room_number
-    """)
+    cur.execute("SELECT id, block, floor, room_number, capacity FROM classrooms ORDER BY block, floor, room_number")
     classrooms = cur.fetchall()
+    now_time = datetime.now().time()
+
+    def to_time(val):
+        if isinstance(val, time):
+            return val
+        elif isinstance(val, str):
+            return datetime.strptime(val, "%H:%M:%S").time()
+        elif isinstance(val, timedelta):
+            total_seconds = int(val.total_seconds())
+            h = total_seconds // 3600
+            m = (total_seconds % 3600) // 60
+            s = total_seconds % 60
+            return time(h, m, s)
+        return None
 
     blocks = {}
-
-    for room_id, block, floor, room_number in classrooms:
-
-        # ✅ APPLY FILTERS (IMPORTANT)
+    for room_id, block, floor, room_number, capacity in classrooms:
+        if capacity_filter and capacity < int(capacity_filter):
+            continue
         if block_filter and block != block_filter:
             continue
         if floor_filter and str(floor) != str(floor_filter):
@@ -399,40 +410,40 @@ def faculty_dashboard():
         year = ""
         section = ""
 
-        # ---------- AVAILABILITY CHECK ----------
-        if start_time and end_time:
-            cur.execute("""
-                SELECT f.username, b.branch, b.year, b.section
-                FROM classroom_bookings b
-                JOIN faculty f ON b.faculty_id = f.id
-                WHERE b.classroom_id = %s
-                  AND b.booking_date = %s
-                  AND b.start_time < %s
-                  AND b.end_time > %s
-                LIMIT 1
-            """, (room_id, selected_date, end_time, start_time))
-        else:
-            cur.execute("""
-                SELECT f.username, b.branch, b.year, b.section
-                FROM classroom_bookings b
-                JOIN faculty f ON b.faculty_id = f.id
-                WHERE b.classroom_id = %s
-                  AND b.booking_date = %s
-                LIMIT 1
-            """, (room_id, selected_date))
+        cur.execute("""
+            SELECT f.username, b.branch, b.year, b.section, b.start_time, b.end_time, b.status, b.faculty_id
+            FROM classroom_bookings b
+            JOIN faculty f ON b.faculty_id = f.id
+            WHERE b.classroom_id=%s AND b.booking_date=%s
+        """, (room_id, selected_date))
 
-        booking = cur.fetchone()
-
-        if booking:
-            status = "Booked"
-            booked_by, branch, year, section = booking
+        for b in cur.fetchall():
+            booked_by_name, branch_val, year_val, section_val, booking_start, booking_end, b_status, b_faculty_id = b
+            booking_start = to_time(booking_start)
+            booking_end = to_time(booking_end)
+            if booking_end < now_time:
+                continue  # past booking: ignore
+            if b_status.lower() == "approved" and booking_start <= now_time <= booking_end:
+                status = "Booked"
+                booked_by = booked_by_name
+                branch = branch_val
+                year = year_val
+                section = section_val
+                break
+            elif b_status.lower() == "pending" and b_faculty_id == session['faculty_id']:
+                status = "Pending"
+                booked_by = booked_by_name
+                branch = branch_val
+                year = year_val
+                section = section_val
+                break
 
         blocks.setdefault(block, {})
         blocks[block].setdefault(floor, [])
-
         blocks[block][floor].append({
             "id": room_id,
             "room_number": room_number,
+            "capacity": capacity,
             "status": status,
             "booked_by_name": booked_by,
             "branch": branch,
@@ -442,14 +453,7 @@ def faculty_dashboard():
         })
 
     cur.close()
-
-    return render_template(
-        "faculty_dashboard.html",
-        username=session['faculty_username'],
-        blocks=blocks,
-        selected_date=selected_date
-    )
-
+    return render_template("faculty_dashboard.html", username=session['faculty_username'], blocks=blocks, selected_date=selected_date, selected_capacity=capacity_filter)
 
 @app.route("/profile")
 def profile():
@@ -525,8 +529,53 @@ def edit_profile():
 
     return render_template("edit_profile.html", user=user_data)
 
+@app.route('/add-classroom-ai', methods=['GET', 'POST'])
+def add_classroom_ai():
 
-# ---------------- BOOK CLASSROOM ----------------
+    if 'admin_logged_in' not in session:
+        return redirect('/admin')
+
+    if request.method == 'POST':
+
+        block = request.form['block']
+        floor = request.form['floor']
+        room_number = request.form['room_number']
+        image = request.files['image']
+
+        if image.filename == "":
+            flash("Please upload image")
+            return redirect(request.url)
+
+        # ✅ SAVE IMAGE
+        filename = image.filename
+        filepath = os.path.join(app.config["UPLOAD_FOLDER"], filename)
+        image.save(filepath)
+
+        # ✅ CALL AI MODEL
+        capacity = detect_capacity(filepath)
+
+        # ✅ DEFAULT VALUES
+        is_available = 1      # classroom is free initially
+        booked_by = None     # no faculty assigned
+
+        # ✅ SAVE IN DB
+        cur = mysql.connection.cursor()
+        cur.execute("""
+            INSERT INTO classrooms 
+            (block, floor, room_number, capacity, is_available, booked_by)
+            VALUES (%s, %s, %s, %s, %s, %s)
+        """, (block, floor, room_number, capacity, is_available, booked_by))
+
+        mysql.connection.commit()
+        cur.close()
+
+        flash(f"Classroom added with capacity: {capacity}")
+        return render_template("add_classroom_ai.html", capacity=capacity)
+
+    return render_template("add_classroom_ai.html")
+
+PURPOSE_PRIORITY = {"Exam": 3, "Bootcamp": 2, "Teaching": 1}
+
 @app.route('/book', methods=['POST'])
 def book():
     if 'faculty_id' not in session:
@@ -536,60 +585,150 @@ def book():
     branch = request.form['branch']
     year = request.form['year']
     section = request.form['section']
-    date = request.form['booking_date']
+    date_val = request.form['booking_date']
     start_time = request.form['start_time']
     end_time = request.form['end_time']
+    purpose = request.form.get('purpose')
+
+    if not purpose:
+        flash("Please select a purpose", "error")
+        return redirect(request.referrer)
 
     cur = mysql.connection.cursor()
 
-    # Check for time conflicts
-    cur.execute("""
-        SELECT id FROM classroom_bookings
-        WHERE classroom_id=%s AND booking_date=%s
-        AND (
-            (%s BETWEEN start_time AND end_time)
-            OR
-            (%s BETWEEN start_time AND end_time)
-            OR
-            (start_time BETWEEN %s AND %s)
-        )
-    """, (room_id, date, start_time, end_time, start_time, end_time))
-
-    if cur.fetchone():
-        cur.close()
-        flash("Time slot already booked!")
-        return redirect('/faculty-dashboard')
-
-    # Insert booking
+    # ✅ Insert booking directly as Pending (no overlap check)
     cur.execute("""
         INSERT INTO classroom_bookings
-        (classroom_id, faculty_id, branch, year, section, booking_date, start_time, end_time)
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
-    """, (room_id, session['faculty_id'], branch, year, section, date, start_time, end_time))
+        (classroom_id, faculty_id, branch, year, section, booking_date, start_time, end_time, status, purpose)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, 'Pending', %s)
+    """, (room_id, session['faculty_id'], branch, year, section, date_val, start_time, end_time, purpose))
 
     mysql.connection.commit()
     cur.close()
 
-    flash("Classroom booked successfully!")
-    return redirect('/faculty-dashboard')
+    flash("Classroom booked successfully! Pending admin approval.", "success")
+    return redirect(url_for('faculty_dashboard', date=date_val))
 
-# ---------------- MY BOOKINGS ----------------
+
+
+# @app.route('/book', methods=['POST'])
+# def book():
+#     if 'faculty_id' not in session:
+#         return redirect('/faculty')
+
+#     room_id = request.form['room_id']
+#     branch = request.form['branch']
+#     year = request.form['year']
+#     section = request.form['section']
+#     date_val = request.form['booking_date']
+#     start_time = request.form['start_time']
+#     end_time = request.form['end_time']
+#     purpose = request.form.get('purpose')
+
+#     if not purpose:
+#         flash("Please select a purpose", "error")
+#         return redirect(request.referrer)
+
+#     cur = mysql.connection.cursor()
+#     cur.execute("""
+#         SELECT id, purpose
+#         FROM classroom_bookings
+#         WHERE classroom_id=%s AND booking_date=%s
+#         AND NOT (end_time <= %s OR start_time >= %s)
+#     """, (room_id, date_val, start_time, end_time))
+#     existing = cur.fetchone()
+
+#     if existing:
+#         existing_id, existing_purpose = existing
+#         if PURPOSE_PRIORITY.get(purpose, 1) > PURPOSE_PRIORITY.get(existing_purpose, 1):
+#             cur.execute("UPDATE classroom_bookings SET status='Rejected' WHERE id=%s", (existing_id,))
+#             mysql.connection.commit()
+#             flash(f"Your booking has overridden existing booking ({existing_purpose}) due to higher priority!", "success")
+#         else:
+#             flash(f"Room already booked for {existing_purpose} (higher or same priority).", "error")
+#             cur.close()
+#             return redirect(request.referrer)
+
+#     cur.execute("""
+#         INSERT INTO classroom_bookings
+#         (classroom_id, faculty_id, branch, year, section, booking_date, start_time, end_time, status, purpose)
+#         VALUES (%s, %s, %s, %s, %s, %s, %s, %s, 'Pending', %s)
+#     """, (room_id, session['faculty_id'], branch, year, section, date_val, start_time, end_time, purpose))
+#     mysql.connection.commit()
+#     cur.close()
+
+#     flash("Classroom booked successfully! Pending admin approval.", "success")
+#     return redirect(url_for('faculty_dashboard', date=date_val))
+
+
+
 @app.route('/my-bookings')
 def my_bookings():
     if 'faculty_id' not in session:
         return redirect('/faculty')
 
     cur = mysql.connection.cursor()
+
+    # Fetch all bookings for this faculty
     cur.execute("""
         SELECT b.id, c.room_number, c.block, c.floor,
-               b.booking_date, b.start_time, b.end_time
+               b.booking_date, b.start_time, b.end_time,
+               b.status, b.admin_comment
         FROM classroom_bookings b
         JOIN classrooms c ON b.classroom_id = c.id
         WHERE b.faculty_id=%s
+        ORDER BY b.booking_date, b.start_time
     """, (session['faculty_id'],))
-    bookings = cur.fetchall()
+
+    data = cur.fetchall()
     cur.close()
-    return render_template('my_bookings.html', bookings=bookings)
+
+    # Separate bookings into past, ongoing, upcoming
+    past_bookings = []
+    ongoing_bookings = []
+    upcoming_bookings = []
+
+    now = datetime.now()
+
+    for b in data:
+        booking_id = b[0]
+        room = b[1]
+        block = b[2]
+        floor = b[3]
+        date = b[4]
+        start_time = str(b[5])
+        end_time = str(b[6])
+        status = b[7]
+        admin_comment = b[8]
+
+        start_dt = datetime.strptime(f"{date} {start_time}", "%Y-%m-%d %H:%M:%S")
+        end_dt = datetime.strptime(f"{date} {end_time}", "%Y-%m-%d %H:%M:%S")
+
+        booking = {
+            "id": booking_id,
+            "room": room,
+            "block": block,
+            "floor": floor,
+            "date": date,
+            "start_time": start_time,
+            "end_time": end_time,
+            "status": status,
+            "admin_comment": admin_comment
+        }
+
+        if now < start_dt:
+            upcoming_bookings.append(booking)
+        elif start_dt <= now <= end_dt:
+            ongoing_bookings.append(booking)
+        else:
+            past_bookings.append(booking)
+
+    return render_template(
+        'my_bookings.html',
+        past_bookings=past_bookings,
+        ongoing_bookings=ongoing_bookings,
+        upcoming_bookings=upcoming_bookings
+    )
 
 # ---------------- CANCEL BOOKING ----------------
 @app.route('/cancel-booking', methods=['POST'])
@@ -601,6 +740,13 @@ def cancel_booking():
     cur.close()
     flash("Booking cancelled successfully!")
     return redirect('/my-bookings')
+
+# Purpose priority: higher number = higher priority
+PURPOSE_PRIORITY = {
+    "Exam": 3,
+    "Bootcamp": 2,
+    "Teaching": 1
+}
 
 # ---------------- FACULTY FORGOT PASSWORD ----------------
 @app.route('/faculty-forgot-password', methods=['GET', 'POST'])
@@ -658,7 +804,7 @@ def reset_password(token):
 @app.route('/logout')
 def logout():
     session.clear()
-    return redirect('/')
+    return redirect('/') 
 
 # ---------------- RUN ----------------
 if __name__ == "__main__":

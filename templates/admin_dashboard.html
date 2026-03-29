@@ -3,6 +3,31 @@
 <head>
 <title>Admin Dashboard</title>
 <link rel="stylesheet" href="/css/admin.css">
+
+<style>
+.room{
+    padding:10px;
+    border-radius:8px;
+    text-align:center;
+    color:white;
+    margin:5px;
+    display:inline-block;
+    min-width:100px;
+}
+
+.available{
+    background:green;
+}
+.pending {
+    background: orange;
+    color: white;
+}
+
+.booked{
+    background:red;
+}
+</style>
+
 </head>
 
 <body>
@@ -14,8 +39,10 @@
 
 <a class="active" href="/admin-dashboard">Dashboard</a>
 <a href="/admin-bookings">Bookings</a>
-<a>Blocks</a>
-<a>Classrooms</a>
+<a href="/admin-blocks">Blocks</a>
+
+<a href="/add-classroom-ai">Add Classroom (AI)</a>
+
 <a href="/admin-users">Users</a>
 <a href="/logout">Logout</a>
 </div>
@@ -29,13 +56,11 @@
 <div class="card green">
 <h3>Total Classrooms</h3>
 <p>{{ available_classrooms }}</p>
-
 </div>
 
 <div class="card blue">
 <h3>Total Bookings</h3>
 <p>{{ total_bookings }}</p>
-
 </div>
 
 <div class="card orange">
@@ -66,7 +91,9 @@
 <td>{{ b.room }}</td>
 <td>{{ b.date }}</td>
 <td>{{ b.start_time }} - {{ b.end_time }}</td>
-<td class="booked">Booked</td>
+<td class="{% if b.status == 'Approved' %}booked{% elif b.status == 'Pending' %}pending{% else %}available{% endif %}">
+    {{ b.status }}
+</td>
 </tr>
 {% endfor %}
 
@@ -77,6 +104,10 @@
 <div class="box">
 
 <h3>Available Classrooms</h3>
+
+<!-- ✅ DATE SELECT -->
+<input type="date" id="dateSelect" onchange="loadRooms()">
+<br><br>
 
 <select id="blockSelect" onchange="loadFloors()">
 <option value="">-- Choose Block --</option>
@@ -104,13 +135,19 @@
 
 <script>
 
+// ✅ IMPORTANT: DATA FROM BACKEND
 const roomsData = {{ rooms_data | tojson | safe }};
+const bookingsData = {{ bookings | tojson | safe }};
 
+
+// ========================
+// LOAD FLOORS
+// ========================
 function loadFloors(){
 
-blockSelect = document.getElementById("blockSelect");
-floorSelect = document.getElementById("floorSelect");
-roomsContainer = document.getElementById("roomsContainer");
+let blockSelect = document.getElementById("blockSelect");
+let floorSelect = document.getElementById("floorSelect");
+let roomsContainer = document.getElementById("roomsContainer");
 
 let block = blockSelect.value;
 
@@ -119,6 +156,7 @@ roomsContainer.innerHTML = "";
 
 if(!block) return;
 
+// fill floors
 Object.keys(roomsData[block]).forEach(floor=>{
 let opt = document.createElement("option");
 opt.value = floor;
@@ -127,23 +165,48 @@ floorSelect.appendChild(opt);
 });
 }
 
-function loadRooms(){
 
-let block = blockSelect.value;
-let floor = floorSelect.value;
+// ========================
+// LOAD ROOMS WITH BOOKING STATUS
+// ========================
+function loadRooms() {
+    let block = document.getElementById("blockSelect").value;
+    let floor = document.getElementById("floorSelect").value;
+    let date = document.getElementById("dateSelect").value;
 
-roomsContainer.innerHTML = "";
+    let roomsContainer = document.getElementById("roomsContainer");
+    roomsContainer.innerHTML = "";
 
-if(!block || !floor) return;
+    if (!block || !floor || !date) return;
 
-roomsData[block][floor].forEach(room=>{
-let div = document.createElement("div");
-div.className="room available";
-div.innerText = room;
-roomsContainer.appendChild(div);
-});
+    roomsData[block][floor].forEach(room => {
+        let div = document.createElement("div");
+
+        // Check if this room is booked or pending on selected date
+        let booking = bookingsData.find(b => 
+            b.room === room.room && b.date === date
+        );
+
+        if (booking) {
+            if (booking.status === "Pending") {
+                div.className = "room pending";
+                div.innerText = room.room + " (Pending)";
+            } else if (booking.status === "Approved") {
+                div.className = "room booked";
+                div.innerText = room.room + " (Booked)";
+            } else {
+                div.className = "room available";
+                div.innerText = room.room + " (Available)";
+            }
+        } else {
+            // No booking on this date
+            div.className = "room available";
+            div.innerText = room.room + " (Available)";
+        }
+
+        roomsContainer.appendChild(div);
+    });
 }
-
 
 </script>
 
